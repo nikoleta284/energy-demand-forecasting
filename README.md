@@ -1,95 +1,110 @@
 # Energy Demand Forecasting & Grid Analytics
 
-An end-to-end time-series forecasting case study for hourly electricity demand. The project demonstrates feature engineering for temporal data, recursive multi-step forecasting, expanding-window backtesting, seasonal-naive benchmarking, model comparison, error analysis, and a small decision-support dashboard.
+**Портфолио Data Science уровня Middle** — прогнозирование почасового спроса на электроэнергию с временной валидацией, рекурсивным multi-step прогнозом и сравнением с сезонным baseline.
 
-> **Portfolio case study.** The included demand and weather observations are synthetic and generated locally. They are intended to demonstrate methodology, not to represent an actual power grid.
+> **Данные:** используется синтетический временной ряд нагрузки и температуры. Он демонстрирует методологию и не является измерением реальной энергосистемы.
 
-## Business problem
+## Бизнес-задача
 
-An energy supplier or grid operator needs a reliable short-term estimate of electricity demand to plan generation, purchases, reserve capacity, and operational staffing. A forecast that performs well for one hour is not automatically reliable for a full day: errors can compound as the horizon grows.
+Энергетической компании нужно заранее оценивать спрос, чтобы планировать генерацию, закупки электроэнергии, резервы мощности и операционные ресурсы. Качество прогноза на один час не гарантирует качество на следующие сутки или неделю: ошибка может накапливаться по мере увеличения горизонта.
 
-This project answers:
-- How accurately can the next 24–336 hours of demand be forecast?
-- Does a machine-learning model outperform a weekly seasonal-naive baseline?
-- How does error change across the forecast horizon?
-- Which calendar, weather, and recent-load signals are useful?
+## Что реализовано
 
-## Key engineering decisions
+- Генерация временного ряда почасовой нагрузки и погодных факторов.
+- Календарные, циклические, lag- и rolling-признаки.
+- Сравнение HistGradientBoosting и Random Forest.
+- Expanding-window backtesting на нескольких временных точках.
+- Рекурсивный прогноз: предсказанная нагрузка возвращается в лаги следующих шагов.
+- Seasonal Naive с недельным периодом в качестве обязательного baseline.
+- Отдельный финальный holdout за последние 14 дней.
+- MAE, RMSE, sMAPE и WAPE.
+- Русскоязычный Streamlit Dashboard с переключением светлой и тёмной темы.
+- CLI для прогноза по CSV с будущей погодой.
+- Тесты, Ruff и GitHub Actions.
 
-- **Time-aware validation:** expanding-window backtests preserve chronological order; random train/test splitting is not used.
-- **Recursive multi-step inference:** after the first forecast step, predicted load values are fed back as lags. The model never reads actual future demand.
-- **Baseline first:** every evaluation is compared with a weekly seasonal-naive forecast.
-- **External covariate contract:** future weather must be provided as a forecast input. The demo generator creates synthetic future weather only to make the workflow reproducible.
-- **Final holdout:** the final 14 days are kept out of model selection and used once for an honest end-period evaluation.
-
-## Architecture
+## Архитектура
 
 ```text
-Hourly history + weather
-        |
-        v
-Calendar / cyclic / lag / rolling features
-        |
-        +------> Expanding-window backtests ----> model selection
-        |                                            |
-        v                                            v
-  Seasonal-naive baseline                    final model fit
-                                                     |
-Future weather --------------------------------------+
-                                                     v
-                                    recursive 24–336h forecast
-                                                     |
-                                      metrics / error by horizon
-                                                     |
-                                           dashboard + CSV
+История нагрузки + температура
+              |
+              v
+Календарные / циклические / lag-признаки
+              |
+              v
+Expanding-window backtesting
+              |
+              +----> Seasonal Naive baseline
+              |
+              +----> Сравнение ML-моделей
+                            |
+                            v
+                      Выбор модели
+                            |
+                            v
+                  Рекурсивный прогноз
+                            |
+                 +----------+----------+
+                 v                     v
+            Метрики по горизонту   CSV / Dashboard
 ```
 
-## Tech stack
+## Технологии
 
-Python 3.11+, pandas, NumPy, scikit-learn, joblib, Streamlit, pytest, GitHub Actions.
+Python 3.11+, pandas, NumPy, scikit-learn, joblib, Streamlit, pytest, Ruff, GitHub Actions.
 
-## Quickstart
+## Быстрый запуск
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
 
+# Windows PowerShell:
+# .venv\\Scripts\\Activate.ps1
+
+# macOS / Linux:
+source .venv/bin/activate
+
+pip install -e ".[dev]"
 python -m energy_forecasting.train --years 2
-python -m energy_forecasting.cli_forecast --hours 48
 streamlit run app.py
 pytest -q
 ```
 
-Training writes the generated history, trained model, backtest comparison, final 14-day holdout metrics, and a sample 48-hour weather forecast. The forecast command accepts an external CSV with `timestamp,temp_c` columns.
+Прогноз по подготовленному файлу будущей погоды:
 
-## Forecast data contract
+```bash
+python -m energy_forecasting.cli_forecast --hours 48
+```
 
-The future weather CSV must contain one row per hourly timestamp and a numeric `temp_c`. In a production system this should come from a weather forecast provider with an as-of timestamp. Historical measured temperature must not be substituted for future forecast temperature when simulating a live forecasting process.
+Внешний CSV должен содержать один ряд на каждый будущий час и столбцы `timestamp,temp_c`. В production это должен быть архивированный прогноз погоды, доступный на момент формирования прогноза, а не фактическая температура из будущего.
 
-## Repository layout
+## Структура репозитория
 
 ```text
 src/energy_forecasting/
-  data.py        # deterministic synthetic load and weather
-  features.py    # time, cyclic, lag and rolling features
-  modeling.py    # model candidates and expanding backtests
-  forecast.py    # recursive ML and seasonal-naive forecasts
-  train.py       # model selection and final holdout evaluation
+  data.py        # синтетический ряд нагрузки и погоды
+  features.py    # календарные, lag- и rolling-признаки
+  modeling.py    # expanding-window backtesting
+  forecast.py    # рекурсивный прогноз и сезонный baseline
+  train.py       # обучение и финальная оценка
   cli_forecast.py
-app.py
+app.py             # русскоязычная панель с выбором темы
 tests/
 .github/workflows/ci.yml
 ```
 
-## Evaluation
+## Методология и защита от утечки
 
-Metrics include MAE, RMSE, sMAPE, and WAPE. Results are reported for both ML and seasonal-naive forecasts. The backtest uses several historical forecast origins; the final holdout is a later, untouched 14-day period. A model is considered useful only when it beats the baseline consistently enough for the business horizon—not merely because one aggregate score is lower.
+- Случайное перемешивание временного ряда не используется.
+- Каждый backtest обучается только на истории до соответствующего момента.
+- Во время multi-step прогноза модель получает собственные предсказания в качестве лагов.
+- Фактическая будущая нагрузка не попадает в признаки прогноза.
+- Финальные 14 дней не участвуют в выборе модели.
+- ML-модель сравнивается с простым сезонным прогнозом, чтобы проверить реальную добавленную ценность.
 
-## Limitations and production roadmap
+## Ограничения и развитие
 
-Synthetic data cannot establish operational performance. A production deployment should ingest metered load and weather forecast vintages, handle daylight-saving transitions and missing meter intervals, evaluate by region and horizon, track forecast bias, and retrain under documented model governance. Include holidays and special events from an authoritative calendar, and monitor upstream weather forecast revisions.
+Синтетические данные не подтверждают качество на реальной сети. Для промышленного внедрения нужны версии погодных прогнозов (forecast vintages), календарь праздников, обработка пропусков счётчиков, часовые пояса и переходы на летнее/зимнее время, метрики по регионам и горизонтам, мониторинг систематического смещения и регламент переобучения.
 
-## License
+## Лицензия
 
 MIT.
