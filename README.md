@@ -56,7 +56,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 
 python -m energy_forecasting.train --years 2
-python -m energy_forecasting.forecast --hours 48
+python -m energy_forecasting.cli_forecast --hours 48
 streamlit run app.py
 pytest -q
 ```
