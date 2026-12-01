@@ -68,7 +68,7 @@ c.metric("MAE сезонного baseline", f'{baseline_metrics["mae"]:.1f} МВ
 d.metric("Изменение MAE к baseline", f"{improvement:+.1f}%")
 
 st.subheader("Историческая нагрузка")
-st.line_chart(history.set_index("timestamp")["load_mw"].tail(24 * 14))
+st.line_chart(history.set_index("timestamp")["load_mw"].tail(24 * 14).rename("Нагрузка, МВт"))
 
 st.subheader("Финальная проверка: фактическая нагрузка и прогноз")
 chart = holdout.set_index("timestamp")[[
