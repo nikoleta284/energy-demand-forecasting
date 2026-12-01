@@ -7,7 +7,7 @@ import pandas as pd
 
 def temperature_profile(timestamps: pd.Series | pd.DatetimeIndex) -> np.ndarray:
     ts = pd.DatetimeIndex(timestamps)
-    annual = np.sin(2 * np.pi * (ts.dayofyear.to_numpy() - 100) / 365.25)
+    annual = np.sin(2 * np.pi * (ts.day_of_year.to_numpy() - 100) / 365.25)
     daily = np.sin(2 * np.pi * (ts.hour.to_numpy() - 8) / 24)
     return 14.0 + 10.5 * annual + 3.2 * daily
 
@@ -21,8 +21,8 @@ def generate_energy_data(
     rng = np.random.default_rng(seed)
     timestamps = pd.date_range(start=start, periods=hours, freq="h")
     hour = timestamps.hour.to_numpy()
-    dow = timestamps.dayofweek.to_numpy()
-    doy = timestamps.dayofyear.to_numpy()
+    dow = timestamps.day_of_week.to_numpy()
+    doy = timestamps.day_of_year.to_numpy()
     temp = temperature_profile(timestamps)
 
     daily_cycle = 32 * np.sin(2 * np.pi * (hour - 8) / 24)

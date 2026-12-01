@@ -61,7 +61,7 @@ def test_seasonal_naive_uses_previous_week_and_rolls_forward():
 
 
 def test_forecast_rejects_short_history():
-    history = generate_energy_data(hours=100)
+    history = generate_energy_data(hours=200).iloc[:100].copy()
     weather = generate_future_weather(history["timestamp"].iloc[-1], hours=2)
     with pytest.raises(ValueError, match="168"):
         recursive_forecast(ConstantRegressor(), history, weather)

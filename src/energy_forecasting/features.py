@@ -19,7 +19,7 @@ def build_feature_row(
     if len(values) < 168:
         raise ValueError("At least 168 historical hourly load values are required.")
     ts = pd.Timestamp(timestamp)
-    hour, dow, doy = ts.hour, ts.dayofweek, ts.dayofyear
+    hour, dow, doy = ts.hour, ts.day_of_week, ts.day_of_year
     row = {
         "temp_c": float(temp_c),
         "hour": hour,
@@ -51,10 +51,10 @@ def make_supervised(frame: pd.DataFrame) -> pd.DataFrame:
     data = frame.sort_values("timestamp").reset_index(drop=True).copy()
     ts = pd.to_datetime(data["timestamp"])
     data["hour"] = ts.dt.hour
-    data["day_of_week"] = ts.dt.dayofweek
+    data["day_of_week"] = ts.dt.day_of_week
     data["month"] = ts.dt.month
-    data["day_of_year"] = ts.dt.dayofyear
-    data["is_weekend"] = (ts.dt.dayofweek >= 5).astype(int)
+    data["day_of_year"] = ts.dt.day_of_year
+    data["is_weekend"] = (ts.dt.day_of_week >= 5).astype(int)
     data["hour_sin"] = np.sin(2 * np.pi * data["hour"] / 24)
     data["hour_cos"] = np.cos(2 * np.pi * data["hour"] / 24)
     data["dow_sin"] = np.sin(2 * np.pi * data["day_of_week"] / 7)
