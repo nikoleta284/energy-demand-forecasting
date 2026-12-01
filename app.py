@@ -58,7 +58,11 @@ baseline_metrics = metadata["holdout_seasonal_naive_metrics"]
 
 improvement = (1 - model_metrics["mae"] / max(baseline_metrics["mae"], 1e-8)) * 100
 a, b, c, d = st.columns(4)
-a.metric("Выбранная модель", metadata["selected_model"].replace("_", " ").title())
+model_labels = {
+    "hist_gradient_boosting": "Градиентный бустинг",
+    "random_forest": "Случайный лес",
+}
+a.metric("Выбранная модель", model_labels.get(metadata["selected_model"], metadata["selected_model"]))
 b.metric("MAE модели", f'{model_metrics["mae"]:.1f} МВт')
 c.metric("MAE сезонного baseline", f'{baseline_metrics["mae"]:.1f} МВт')
 d.metric("Изменение MAE к baseline", f"{improvement:+.1f}%")
@@ -72,13 +76,22 @@ chart = holdout.set_index("timestamp")[[
 ]].rename(columns={
     "actual_mw": "Факт, МВт",
     "model_forecast_mw": "Прогноз модели, МВт",
-    "seasonal_naive_mw": "Сезонный baseline, МВт",
+    "seasonal_naive_mw": "Сезонный прогноз, МВт",
 })
 st.line_chart(chart)
 
 st.subheader("Метрики финального периода")
 metrics_table = pd.DataFrame([
-    {"Метрика": name.upper(), "Модель": model_metrics[name], "Сезонный baseline": baseline_metrics[name]}
+    {
+        "Метрика": {
+            "mae": "MAE — средняя абсолютная ошибка",
+            "rmse": "RMSE — корень из среднеквадратичной ошибки",
+            "smape_pct": "sMAPE — симметричная ошибка, %",
+            "wape_pct": "WAPE — взвешенная абсолютная ошибка, %",
+        }[name],
+        "Модель": model_metrics[name],
+        "Сезонный прогноз": baseline_metrics[name],
+    }
     for name in ["mae", "rmse", "smape_pct", "wape_pct"]
 ])
 st.dataframe(metrics_table.round(3), use_container_width=True)
@@ -90,6 +103,12 @@ backtest = backtest.rename(columns={
     "mae": "MAE", "rmse": "RMSE", "smape_pct": "sMAPE, %",
     "wape_pct": "WAPE, %",
 })
+model_labels = {
+    "hist_gradient_boosting": "Градиентный бустинг",
+    "random_forest": "Случайный лес",
+    "seasonal_naive": "Сезонный прогноз",
+}
+backtest["Модель"] = backtest["Модель"].map(model_labels).fillna(backtest["Модель"])
 st.dataframe(backtest, use_container_width=True)
 
 st.download_button(
