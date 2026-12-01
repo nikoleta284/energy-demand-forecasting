@@ -173,6 +173,18 @@ render_hero(
     "⚡",
 )
 
+# Автоматическая подготовка демонстрационных артефактов при первом запуске в облаке.
+_required_artifacts = ["reports/metrics.json","data/energy_history.csv","reports/holdout_forecast.csv","reports/backtest_results.csv"]
+if not all(Path(path).exists() for path in _required_artifacts):
+    try:
+        with st.spinner("Создаём почасовую историю и обучаем модель прогноза нагрузки…"):
+            from energy_forecasting.train import run_training
+            run_training(years=1, seed=42)
+    except Exception as error:
+        st.error("Не удалось автоматически подготовить демонстрационную модель.")
+        st.exception(error)
+        st.stop()
+
 metrics_path = Path("reports/metrics.json")
 history_path = Path("data/energy_history.csv")
 forecast_path = Path("reports/holdout_forecast.csv")
