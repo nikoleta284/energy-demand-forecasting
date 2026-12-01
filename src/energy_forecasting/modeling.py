@@ -5,7 +5,11 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 
 from energy_forecasting.features import FEATURE_COLUMNS, make_supervised
-from energy_forecasting.forecast import forecast_metrics, recursive_forecast, seasonal_naive_forecast
+from energy_forecasting.forecast import (
+    forecast_metrics,
+    recursive_forecast,
+    seasonal_naive_forecast,
+)
 
 
 def candidate_models(seed: int = 42) -> dict[str, object]:
@@ -27,7 +31,6 @@ def expanding_window_backtest(
     """Compare candidates on three chronological origins, recursively forecasting each horizon."""
     if len(frame) < 2000:
         raise ValueError("At least 2,000 hourly observations are required for backtesting.")
-    model_errors: dict[str, list[float]] = {name: [] for name in candidate_models(seed)}
     rows = []
     for fold, fraction in enumerate((0.60, 0.75, 0.90), start=1):
         split = int(len(frame) * fraction)
@@ -55,7 +58,6 @@ def expanding_window_backtest(
             metrics = forecast_metrics(
                 future["load_mw"].to_numpy(), prediction["forecast_mw"].to_numpy()
             )
-            model_errors[name].append(metrics["mae"])
             rows.append({
                 "fold": fold, "model": name, "train_end": history["timestamp"].max(),
                 "mae": metrics["mae"], "rmse": metrics["rmse"],
@@ -64,7 +66,4 @@ def expanding_window_backtest(
 
     if not rows:
         raise ValueError("No complete backtest folds could be created.")
-    results = pd.DataFrame(rows)
-    summary = results.groupby("model")["mae"].mean().sort_values()
-    results.attrs["mean_mae_by_model"] = summary.to_dict()
-    return results
+    return pd.DataFrame(rows)

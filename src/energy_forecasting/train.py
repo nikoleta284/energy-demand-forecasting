@@ -6,11 +6,14 @@ import json
 from pathlib import Path
 
 import joblib
-import pandas as pd
 
 from energy_forecasting.data import generate_energy_data, generate_future_weather
 from energy_forecasting.features import FEATURE_COLUMNS, make_supervised
-from energy_forecasting.forecast import forecast_metrics, recursive_forecast, seasonal_naive_forecast
+from energy_forecasting.forecast import (
+    forecast_metrics,
+    recursive_forecast,
+    seasonal_naive_forecast,
+)
 from energy_forecasting.modeling import candidate_models, expanding_window_backtest
 
 

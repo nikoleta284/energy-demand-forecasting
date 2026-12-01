@@ -5,7 +5,8 @@ import pytest
 from energy_forecasting.data import generate_energy_data, generate_future_weather
 from energy_forecasting.features import FEATURE_COLUMNS, make_supervised
 from energy_forecasting.forecast import (
-    recursive_forecast, seasonal_naive_forecast,
+    recursive_forecast,
+    seasonal_naive_forecast,
 )
 
 
